@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 年会抽奖 · 幸运翻牌</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=3" />
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=3" />
+  <link rel="stylesheet" href="/cards/styles.css" />
+  <link rel="stylesheet" href="/cards/cards.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+  <div class="confetti-layer" id="confettiLayer"></div>
+
+  <div class="screen">
+    <!-- 顶部：标题 / 统计 / 操作 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-tag">ANNUAL PARTY · 2026</div>
+        <h1>幸 运 翻 牌 <span class="hero-dot">·</span> 抽 大 奖</h1>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat-value" id="statTotal">--</span><span class="stat-label">参与人数</span></div>
+        <div class="stat"><span class="stat-value stat-value-gold" id="statWon">--</span><span class="stat-label">已中奖</span></div>
+        <div class="stat"><span class="stat-value stat-value-green" id="statLeft">--</span><span class="stat-label">待抽取</span></div>
+      </div>
+
+      <div class="actions">
+        <div class="draw-count" title="每轮固定抽取 9 张卡片">
+          <span>本轮抽</span>
+          <b id="drawCount">9</b>
+          <span>张卡</span>
+        </div>
+        <button class="btn btn-primary" id="btnDraw"><span class="btn-icon">✦</span> 开始新一轮</button>
+        <button class="btn" id="btnRoster"><span class="btn-icon">☰</span> 名单管理</button>
+        <button class="btn btn-ghost" id="btnClear"><span class="btn-icon">↺</span> 清空记录</button>
+        <button class="btn btn-music" id="btnMusic" aria-pressed="false" aria-label="播放背景音乐" title="播放音乐"><span id="musicIcon">♫</span><span id="musicText" hidden>播放音乐</span></button>
+      </div>
+    </header>
+
+    <div class="banner" id="demoBanner" hidden>
+      <span class="banner-dot"></span>
+      当前使用 <b>2000 人演示名单</b>
+      <button class="banner-link" id="bannerImport">点击导入真实名单 →</button>
+    </div>
+
+    <!-- 本轮牌面构成 -->
+    <div class="award-bar tier-bar">
+      <div class="tier-legend">
+        <span class="tier-chip chip-gold"><i>🥇</i><b>一等奖</b><em>×1</em><small id="prizeFirst">iPad Pro</small></span>
+        <span class="tier-chip chip-silver"><i>🥈</i><b>二等奖</b><em>×3</em><small id="prizeSecond">苏泊尔电饭锅</small></span>
+        <span class="tier-chip chip-bronze"><i>🥉</i><b>三等奖</b><em>×5</em><small id="prizeThird">电子相册</small></span>
+      </div>
+      <div class="tier-actions">
+        <span class="tier-hint">9 张卡片 · 翻开见分晓</span>
+        <button class="btn btn-ghost tier-edit" id="btnPrizes" type="button"><span class="btn-icon">✎</span> 礼品设置</button>
+      </div>
+    </div>
+
+    <!-- 主区：左牌阵 / 右中奖记录 -->
+    <div class="main">
+      <section class="stage">
+        <div class="stage-head">
+          <h2>幸运牌阵 <span class="stage-count" id="stageCount">0 / 9</span></h2>
+          <p class="stage-tip">鼠标点击卡片 · 翻开惊喜 · 每人仅中奖一次</p>
+        </div>
+        <div class="card-wrap">
+          <div class="card-grid" id="cardGrid"></div>
+
+          <div class="shuffle-overlay" id="shuffleOverlay" hidden>
+            <div class="shuffle-stage" id="shuffleStage"></div>
+            <div class="shuffle-title" id="shuffleTitle">洗 牌 中</div>
+            <div class="shuffle-sub" id="shuffleSub">幸运正在重新排列…</div>
+            <div class="shuffle-progress"><i></i></div>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="deck-preview"><i></i><i></i><i></i></div>
+            <p>点击「开始新一轮」抽取 9 张幸运卡</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="records" id="recordsSection">
+        <div class="records-head">
+          <h2>🏆 中奖记录 <span class="records-count" id="winnerCount">0</span></h2>
+          <span class="records-hint">实时更新 · 自动保存</span>
+        </div>
+        <ol class="winner-list" id="winnerList"></ol>
+        <div class="winner-empty" id="winnerEmpty">暂无中奖记录<br />翻开卡片后自动记录在这里</div>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <div>年会抽奖系统 · Copyright © 2016 cousin_zan All Rights Reserved</div>
+      <div class="footer-note">Python 后端 + 本地 SQLite（lottery.db）· 中奖名单与抽奖日志自动保存到本地文件</div>
+    </footer>
+  </div>
+
+  <!-- 中奖者中央大字展示 -->
+  <div class="reveal" id="reveal" hidden>
+    <div class="reveal-card" id="revealCard">
+      <div class="reveal-label" id="revealLabel">🎉 恭喜中奖 🎉</div>
+      <div class="reveal-award" id="revealAward"></div>
+      <div class="reveal-name" id="revealName"></div>
+      <div class="reveal-dept" id="revealDept"></div>
+      <div class="reveal-meta" id="revealMeta"></div>
+      <div class="reveal-tip">点击任意处继续</div>
+    </div>
+  </div>
+
+  <!-- 名单管理弹窗 -->
+  <div class="modal" id="rosterModal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>名单管理</h3>
+        <button class="modal-close" data-close="rosterModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">当前名单共 <b id="rosterCount">0</b> 人。导入将覆盖现有名单，并清空中奖记录与当前轮次。</p>
+        <label class="field-label" for="rosterFile">方式一：上传 TXT / CSV 文件</label>
+        <input class="file-input" type="file" id="rosterFile" accept=".txt,.csv,text/plain,text/csv" />
+        <label class="field-label" for="rosterText">方式二：直接粘贴名单（每行一人，支持「工号,姓名,部门」；也兼容「姓名,部门」）</label>
+        <textarea id="rosterText" class="roster-text" rows="8" placeholder="工号,姓名,部门&#10;E00001,张三,产品部&#10;E00002,李四,市场部&#10;王五,行政部"></textarea>
+        <div class="roster-preview" id="rosterPreview"></div>
+        <p class="db-tip">名单与中奖记录保存在本机 SQLite 文件 <b>lottery.db</b> 中，由 Python 后端统一管理，无需安装数据库服务。</p>
+        <div class="db-tools">
+          <div class="field-label">本地文件（随抽奖自动写入）</div>
+          <div class="db-tool-row">
+            <a class="btn" href="/api/download/winners" download>↓ 中奖名单.csv</a>
+            <a class="btn" href="/api/download/log" download>↓ 抽奖日志.log</a>
+            <span class="db-fileinfo" id="localFileInfo">--</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btnDemoRoster">生成 2000 人演示名单</button>
+        <button class="btn btn-primary" id="btnImportRoster">导入并覆盖名单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 奖项礼品设置弹窗 -->
+  <div class="modal" id="prizesModal" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <h3>奖项礼品设置</h3>
+        <button class="modal-close" data-close="prizesModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">修改 9 张卡片对应的三个奖等礼品。保存后顶部展示与后续翻开的卡片立即生效；已中奖记录保留中奖时的礼品。</p>
+        <label class="field-label" for="prizeFirstInput">一等奖（金卡）礼品</label>
+        <input class="prize-input" id="prizeFirstInput" type="text" maxlength="100" placeholder="如：iPad Pro" />
+        <label class="field-label" for="prizeSecondInput">二等奖（银卡）礼品</label>
+        <input class="prize-input" id="prizeSecondInput" type="text" maxlength="100" placeholder="如：苏泊尔电饭锅" />
+        <label class="field-label" for="prizeThirdInput">三等奖（铜卡）礼品</label>
+        <input class="prize-input" id="prizeThirdInput" type="text" maxlength="100" placeholder="如：电子相册" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-close="prizesModal">取消</button>
+        <button class="btn btn-primary" id="btnSavePrizes">保存礼品</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认弹窗 -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head"><h3 id="confirmTitle">确认操作</h3></div>
+      <div class="modal-body"><p class="modal-desc" id="confirmText"></p></div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="confirmCancel">取消</button>
+        <button class="btn btn-danger" id="confirmOk">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <audio id="bgm" src="/Bingo.mp3" loop preload="metadata"></audio>
+  <script src="/cards/app.js"></script>
+</body>
+</html>

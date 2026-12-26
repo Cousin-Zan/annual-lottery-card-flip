@@ -1,0 +1,345 @@
+/* ===== 幸运翻牌 · 在原有大屏布局基础上追加的卡牌样式 ===== */
+body { cursor: default; }
+button, .card-slot { cursor: pointer; }
+input, textarea, .modal-card, .modal-card button { cursor: auto; }
+
+/* ---------- 本轮奖等说明 ---------- */
+.tier-bar { align-items: center; }
+.tier-legend { display: flex; align-items: center; gap: clamp(8px, 1.2vw, 22px); min-width: 0; }
+.tier-chip {
+  display: inline-flex; align-items: center; gap: clamp(3px, .45vw, 8px);
+  padding: clamp(2px, .4vh, 6px) clamp(7px, .9vw, 15px);
+  border-radius: 999px; white-space: nowrap;
+  border: 1px solid rgba(255, 220, 150, .3); background: rgba(255, 255, 255, .05);
+  font-size: clamp(9px, 1.15vh, 15px);
+}
+.tier-chip i { font-style: normal; font-size: clamp(11px, 1.5vh, 20px); line-height: 1; }
+.tier-chip b { font-weight: 800; }
+.tier-chip em { font-style: normal; opacity: .8; font-weight: 700; }
+.tier-chip small { font-size: .88em; opacity: .68; }
+.chip-gold   { color: #ffe6a1; border-color: rgba(255, 211, 100, .55); background: rgba(255, 196, 66, .16); box-shadow: 0 0 16px rgba(255, 190, 60, .12) inset; }
+.chip-silver { color: #e6edf7; border-color: rgba(208, 224, 245, .45); background: rgba(210, 225, 245, .12); }
+.chip-bronze { color: #ffd0a6; border-color: rgba(222, 150, 92, .45); background: rgba(205, 120, 62, .14); }
+.tier-hint { font-size: clamp(9px, 1.05vh, 14px); color: rgba(255, 232, 195, .55); white-space: nowrap; }
+.tier-actions { display: flex; align-items: center; gap: clamp(8px, 1vw, 16px); }
+.tier-edit {
+  padding: clamp(3px, .5vh, 7px) clamp(7px, .8vw, 12px);
+  font-size: clamp(9px, 1.1vh, 14px); white-space: nowrap;
+  background: rgba(255, 255, 255, .06);
+}
+.tier-edit:hover { background: rgba(255, 255, 255, .16); }
+.prize-input {
+  width: 100%; box-sizing: border-box; border: 1px solid #e2c99b; border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; background: #fffdf7; color: #3a1408;
+}
+.prize-input:focus { outline: 2px solid rgba(200, 140, 40, .35); border-color: #c99a45; }
+
+/* ---------- 牌阵容器 ---------- */
+.card-wrap { flex: 1 1 auto; min-height: 0; position: relative; }
+.card-grid {
+  --card-gap: clamp(7px, 1vh, 16px);
+  position: absolute; inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, var(--card-w, 30%));
+  grid-template-rows: repeat(3, var(--card-h, 30%));
+  gap: var(--card-gap);
+  align-content: center; justify-content: center;
+}
+.card-grid:empty { display: none; }
+.card-grid.busy { pointer-events: none; }
+
+/* ---------- 单张卡片（3D 翻牌） ---------- */
+.card-slot {
+  position: relative; width: 100%; height: 100%;
+  perspective: 1200px; container-type: inline-size;
+  transition: transform .22s ease, filter .22s ease;
+}
+.card-slot:not(.flipped):hover { transform: translateY(-5px) scale(1.025); filter: brightness(1.12); }
+.card-slot.flipped { cursor: default; }
+.card-inner {
+  position: relative; width: 100%; height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .72s cubic-bezier(.2, .8, .25, 1);
+  border-radius: clamp(7px, .9vw, 16px);
+  box-shadow: 0 14px 28px rgba(30, 1, 5, .38), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.card-slot.flipped .card-inner { transform: rotateY(180deg); }
+.card-face {
+  position: absolute; inset: 0; overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 224, 160, .5);
+}
+
+/* 牌背 */
+.card-back {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 214, 120, .24), transparent 55%),
+    repeating-linear-gradient(45deg, rgba(255, 220, 150, .06) 0 6px, transparent 6px 12px),
+    linear-gradient(150deg, #a81424 0%, #7d0c1a 52%, #590711 100%);
+  box-shadow: inset 0 0 0 clamp(3px, .45vw, 8px) rgba(255, 215, 130, .12),
+              inset 0 0 0 clamp(5px, .75vw, 12px) rgba(255, 220, 150, .3),
+              inset 0 0 30px rgba(255, 180, 70, .16);
+}
+.card-back::before, .card-back::after {
+  content: ""; position: absolute; width: 42%; height: 42%;
+  border: 1px solid rgba(255, 220, 150, .28); border-radius: 50%;
+}
+.card-back::before { top: -18%; left: -18%; }
+.card-back::after { bottom: -18%; right: -18%; }
+.back-frame {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  padding: clamp(4px, 1vh, 12px);
+  border: 1px solid rgba(255, 220, 150, .45);
+  border-radius: clamp(6px, .8vw, 14px);
+  background: rgba(90, 5, 14, .28);
+}
+.back-emblem {
+  font-size: clamp(20px, 26cqw, 54px); line-height: 1;
+  color: #ffd97a; text-shadow: 0 0 20px rgba(255, 190, 70, .7);
+  animation: emblemPulse 2.6s ease-in-out infinite alternate;
+}
+.back-title { margin-top: clamp(3px, .6vh, 9px); font-size: clamp(9px, 10cqw, 19px); font-weight: 900; letter-spacing: .22em; color: #ffe6a8; }
+.back-sub { margin-top: 2px; font-size: clamp(6px, 6.5cqw, 12px); color: rgba(255, 225, 180, .6); white-space: nowrap; }
+@supports not (font-size: 1cqw) {
+  .back-emblem { font-size: clamp(20px, 7vh, 54px); }
+  .back-title { font-size: clamp(9px, 2.5vh, 19px); }
+  .back-sub { font-size: clamp(6px, 1.5vh, 12px); }
+}
+@keyframes emblemPulse { from { transform: scale(.9); opacity: .75; } to { transform: scale(1.1); opacity: 1; } }
+
+/* 牌面：金 / 银 / 铜闪光卡 */
+.card-front {
+  transform: rotateY(180deg);
+  color: var(--tier-ink);
+  background: linear-gradient(150deg, var(--tier-a) 0%, var(--tier-b) 32%, var(--tier-c) 68%, var(--tier-d) 100%);
+  border-color: var(--tier-edge);
+  box-shadow: inset 0 0 0 clamp(2px, .35vw, 6px) rgba(255, 255, 255, .35),
+              inset 0 -12px 26px rgba(90, 40, 0, .18),
+              0 0 clamp(12px, 2vw, 28px) var(--tier-glow);
+  text-align: center;
+}
+.tier-gold {
+  --tier-a: #fff9df; --tier-b: #ffdf85; --tier-c: #e7ab3d; --tier-d: #ad6f14;
+  --tier-ink: #633705; --tier-edge: #fff0b8; --tier-glow: rgba(255, 195, 70, .45);
+}
+.tier-silver {
+  --tier-a: #ffffff; --tier-b: #e9eef6; --tier-c: #bdc9d8; --tier-d: #8998ac;
+  --tier-ink: #2c3b52; --tier-edge: #f2f7ff; --tier-glow: rgba(205, 225, 250, .4);
+}
+.tier-bronze {
+  --tier-a: #fff0dc; --tier-b: #ebad7c; --tier-c: #c67a40; --tier-d: #8b4a20;
+  --tier-ink: #5d2c0c; --tier-edge: #ffd5a8; --tier-glow: rgba(226, 140, 75, .4);
+}
+.card-shine {
+  position: absolute; inset: -60%; pointer-events: none; z-index: 3;
+  background: linear-gradient(112deg, transparent 42%, rgba(255, 255, 255, .78) 50%, transparent 58%);
+  mix-blend-mode: screen; animation: cardShine 3.2s linear infinite;
+}
+.card-slot:nth-child(2n) .card-shine { animation-delay: -.9s; }
+.card-slot:nth-child(3n) .card-shine { animation-delay: -1.8s; }
+@keyframes cardShine { from { transform: translateX(-55%); } to { transform: translateX(55%); } }
+.card-slot.flipped .card-front::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .55), transparent 62%);
+  animation: frontFlash .7s ease-out both;
+}
+@keyframes frontFlash { from { opacity: 1; transform: scale(.7); } to { opacity: .25; transform: scale(1.2); } }
+
+.front-medal { font-size: clamp(16px, 19cqw, 40px); line-height: 1; filter: drop-shadow(0 3px 6px rgba(60, 20, 0, .3)); }
+.front-tier {
+  margin-top: clamp(2px, .5vh, 7px);
+  font-size: clamp(10px, 11cqw, 22px); font-weight: 900; letter-spacing: .09em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .42);
+}
+.front-prize {
+  margin-top: clamp(1px, .25vh, 4px); max-width: 96%;
+  font-size: clamp(7px, 7.5cqw, 15px); font-weight: 700; opacity: .82;
+  white-space: nowrap; overflow: hidden;
+}
+.front-name {
+  margin-top: clamp(3px, .7vh, 10px); max-width: 96%;
+  font-size: clamp(13px, 17cqw, 36px); font-weight: 900; line-height: 1.15;
+  letter-spacing: .03em; white-space: nowrap; overflow: hidden;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, .32);
+}
+.front-no, .front-dept {
+  max-width: 96%; font-size: clamp(7px, 7.5cqw, 15px); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; opacity: .82;
+}
+.front-no { margin-top: clamp(2px, .35vh, 6px); font-weight: 800; letter-spacing: .04em; }
+.front-dept { margin-top: 1px; }
+@supports not (font-size: 1cqw) {
+  .front-medal { font-size: clamp(16px, 5vh, 40px); }
+  .front-tier { font-size: clamp(10px, 3vh, 22px); }
+  .front-prize, .front-no, .front-dept { font-size: clamp(7px, 1.7vh, 15px); }
+  .front-name { font-size: clamp(13px, 4.3vh, 36px); }
+}
+
+/* ---------- 洗牌动画 ---------- */
+.shuffle-overlay {
+  position: absolute; inset: 0; z-index: 7;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(6px, 1.2vh, 18px);
+  border-radius: clamp(10px, 1.1vw, 20px);
+  background: radial-gradient(circle at center, rgba(70, 5, 14, .82), rgba(20, 0, 4, .62));
+  backdrop-filter: blur(4px);
+}
+.shuffle-overlay[hidden] { display: none; }
+.shuffle-stage {
+  position: relative; width: clamp(190px, 32vh, 400px); height: clamp(160px, 27vh, 340px);
+}
+.shuffle-stage::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 42%; height: 42%;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 205, 105, .35), transparent 70%);
+  filter: blur(6px);
+}
+.shuffle-card {
+  position: absolute; left: 50%; top: 50%;
+  width: clamp(52px, 8vh, 104px); height: clamp(74px, 11.5vh, 150px);
+  border-radius: clamp(5px, .6vw, 10px);
+  border: 2px solid rgba(255, 225, 150, .85);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 215, 120, .5), transparent 55%),
+    repeating-linear-gradient(45deg, rgba(255, 220, 150, .1) 0 5px, transparent 5px 10px),
+    linear-gradient(150deg, #b51627, #7b0b19 65%, #550710);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .4), inset 0 0 0 3px rgba(255, 220, 150, .22);
+  animation: shuffleSwirl 1.05s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -.12s);
+}
+.shuffle-card:nth-child(even) { animation-direction: alternate-reverse; }
+.shuffle-card::after {
+  content: "✦"; position: absolute; inset: 0; display: grid; place-items: center;
+  color: #ffe0a0; font-size: clamp(14px, 2.5vh, 32px);
+  text-shadow: 0 0 14px rgba(255, 190, 70, .8);
+}
+@keyframes shuffleSwirl {
+  0%   { transform: translate(-50%, -50%) rotate(calc(var(--i) * 40deg)) translateY(-78px) rotate(calc(var(--i) * -40deg)) scale(.92); }
+  100% { transform: translate(-50%, -50%) rotate(calc(var(--i) * 40deg + 150deg)) translateY(-124px) rotate(calc(var(--i) * -40deg - 150deg)) scale(1.08); }
+}
+.shuffle-title {
+  font-size: clamp(19px, 3.2vh, 46px); font-weight: 900; letter-spacing: .28em; color: #fff3cf;
+  text-shadow: 0 0 26px rgba(255, 190, 70, .85);
+  animation: drawTitle 1s ease-in-out infinite alternate;
+}
+.shuffle-sub { font-size: clamp(10px, 1.3vh, 18px); color: rgba(255, 232, 195, .72); letter-spacing: .1em; }
+.shuffle-progress {
+  width: clamp(160px, 26vw, 340px); height: clamp(3px, .5vh, 6px); border-radius: 99px;
+  background: rgba(255, 220, 150, .16); overflow: hidden;
+}
+.shuffle-progress i {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, #ffe6a0, #ffb43c);
+  box-shadow: 0 0 12px rgba(255, 190, 70, .7);
+  animation: shuffleProgress 1.9s linear forwards;
+}
+@keyframes shuffleProgress { to { width: 100%; } }
+
+/* 发牌入场 */
+.card-grid.dealing .card-slot { animation: cardDeal .62s cubic-bezier(.18, 1.3, .4, 1) both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes cardDeal {
+  0%   { opacity: 0; transform: translateY(-80px) rotate(-14deg) scale(.55); }
+  58%  { opacity: 1; transform: translateY(8px) rotate(3deg) scale(1.06); }
+  80%  { transform: translateY(-2px) rotate(-1deg) scale(.98); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---------- 空状态的小牌堆 ---------- */
+.deck-preview { position: relative; width: clamp(70px, 11vh, 140px); height: clamp(96px, 15vh, 190px); opacity: .85; }
+.deck-preview i {
+  position: absolute; inset: 0; border-radius: clamp(6px, .8vw, 14px);
+  border: 1px solid rgba(255, 220, 150, .55);
+  background: linear-gradient(150deg, #a81424, #6e0b18);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .3), inset 0 0 0 4px rgba(255, 220, 150, .14);
+}
+.deck-preview i:nth-child(1) { transform: rotate(-11deg) translate(-8px, 2px); }
+.deck-preview i:nth-child(2) { transform: rotate(5deg) translate(6px, -2px); }
+.deck-preview i:nth-child(3) {
+  transform: rotate(0deg);
+  background: radial-gradient(circle at 50% 45%, rgba(255, 215, 120, .38), transparent 55%), linear-gradient(150deg, #b51627, #7b0b19);
+}
+.deck-preview i:nth-child(3)::after {
+  content: "✦"; position: absolute; inset: 0; display: grid; place-items: center;
+  color: #ffe0a0; font-size: clamp(20px, 4vh, 46px); text-shadow: 0 0 16px rgba(255, 190, 70, .8);
+}
+
+/* ---------- 中奖记录徽标 ---------- */
+.winner-award.wa-silver { background: rgba(215, 230, 248, .14); border-color: rgba(220, 235, 255, .42); color: #dce8f8; }
+.winner-award.wa-bronze { background: rgba(220, 140, 80, .16); border-color: rgba(235, 165, 105, .42); color: #ffc394; }
+
+/* ---------- 中央放大展示：金 / 银 / 铜三套特效 ---------- */
+.reveal[data-tier="gold"]   { background: radial-gradient(circle at 50% 50%, rgba(112, 66, 4, .68), rgba(18, 1, 2, .92)); }
+.reveal[data-tier="silver"] { background: radial-gradient(circle at 50% 50%, rgba(60, 78, 104, .68), rgba(6, 12, 22, .92)); }
+.reveal[data-tier="bronze"] { background: radial-gradient(circle at 50% 50%, rgba(104, 51, 13, .68), rgba(20, 5, 1, .92)); }
+
+.reveal-card {
+  --rev-edge: rgba(255, 222, 128, .9);
+  --rev-glow: rgba(255, 190, 60, .5);
+  --rev-wash-a: rgba(255, 220, 140, .24);
+  --rev-wash-b: rgba(120, 60, 0, .46);
+  --rev-label: #ffe6a1;
+  --rev-award: #ffd977;
+  --rev-name-1: #fff9df; --rev-name-2: #ffd97a; --rev-name-3: #e0a53a;
+  --rev-dept: #fff1cf;
+  --rev-base: rgba(38, 8, 12, .72);
+  overflow: hidden;
+  border-color: var(--rev-edge);
+  background: linear-gradient(155deg, var(--rev-wash-a), rgba(255, 255, 255, .04) 48%, var(--rev-wash-b)), var(--rev-base);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .5), 0 0 70px var(--rev-glow),
+              inset 0 0 0 1px var(--rev-edge), inset 0 1px 0 rgba(255, 255, 255, .2);
+  animation: revealPop .55s cubic-bezier(.16, 1.3, .35, 1) both,
+             revealGlow 1.9s ease-in-out .55s infinite alternate;
+}
+.reveal-card.tier-silver {
+  --rev-edge: rgba(220, 235, 255, .9);
+  --rev-glow: rgba(190, 220, 255, .5);
+  --rev-wash-a: rgba(226, 238, 255, .24);
+  --rev-wash-b: rgba(48, 66, 92, .5);
+  --rev-label: #e6f0ff;
+  --rev-award: #dce8f8;
+  --rev-name-1: #ffffff; --rev-name-2: #dfe9f6; --rev-name-3: #9fb3ca;
+  --rev-dept: #eaf2ff;
+  --rev-base: rgba(12, 20, 34, .78);
+}
+.reveal-card.tier-bronze {
+  --rev-edge: rgba(255, 194, 148, .9);
+  --rev-glow: rgba(240, 145, 70, .5);
+  --rev-wash-a: rgba(255, 195, 135, .24);
+  --rev-wash-b: rgba(110, 50, 12, .5);
+  --rev-label: #ffd0a6;
+  --rev-award: #ffc394;
+  --rev-name-1: #fff3e2; --rev-name-2: #f3b87e; --rev-name-3: #c27a3c;
+  --rev-dept: #ffe6cc;
+  --rev-base: rgba(38, 14, 4, .76);
+}
+.reveal-card > * { position: relative; z-index: 3; }
+.reveal-card::before {
+  content: ""; position: absolute; inset: -60%; pointer-events: none; z-index: 2;
+  background: linear-gradient(112deg, transparent 42%, rgba(255, 255, 255, .55) 50%, transparent 58%);
+  mix-blend-mode: screen;
+  animation: revShine 3s linear .5s infinite;
+}
+@keyframes revShine { from { transform: translateX(-55%); } to { transform: translateX(55%); } }
+@keyframes revealGlow {
+  from { box-shadow: 0 30px 90px rgba(0, 0, 0, .5), 0 0 32px var(--rev-glow), inset 0 0 0 1px var(--rev-edge), inset 0 1px 0 rgba(255,255,255,.2); }
+  to   { box-shadow: 0 30px 90px rgba(0, 0, 0, .5), 0 0 100px var(--rev-glow), inset 0 0 0 1px var(--rev-edge), inset 0 1px 0 rgba(255,255,255,.2); }
+}
+.reveal-label { color: var(--rev-label); text-shadow: 0 0 18px var(--rev-glow); }
+.reveal-award { color: var(--rev-award); }
+.reveal-card .reveal-name {
+  background: linear-gradient(180deg, var(--rev-name-1) 0%, var(--rev-name-2) 48%, var(--rev-name-3) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 10px 26px var(--rev-glow));
+}
+.reveal-dept { color: var(--rev-dept); }
+.reveal-meta { color: rgba(255, 240, 215, .72); }
+
+/* ---------- 窄屏兜底 ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .card-wrap { height: auto; min-height: 520px; }
+  .card-grid { position: relative; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 120px); gap: 8px; }
+  .tier-legend { flex-wrap: wrap; }
+}
