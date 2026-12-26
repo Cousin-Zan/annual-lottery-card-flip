@@ -23,7 +23,7 @@ if errorlevel 1 (
 )
 
 echo 幸运翻牌抽奖 · 后端启动中
-echo 打开浏览器访问: http://127.0.0.1:8000
+echo 打开浏览器访问: http://127.0.0.1:8003
 echo 停止服务: 在本窗口按 Ctrl+C
 %PY% backend/app.py
 pause

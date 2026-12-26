@@ -38,7 +38,7 @@ cd annual-lottery-card-flip
 start.bat                       :: 或直接运行 python backend/app.py
 ```
 
-启动后浏览器打开 <http://127.0.0.1:8000>（`/cards`、`/card` 为同一页面别名）；停止服务在终端按 `Ctrl+C`。
+启动后浏览器打开 <http://127.0.0.1:8003>（`/cards`、`/card` 为同一页面别名）；停止服务在终端按 `Ctrl+C`。
 如需局域网内其他电脑访问，将 `backend/app.py` 末尾 `app.run(host="127.0.0.1", ...)` 改为 `host="0.0.0.0"`。
 
 ## 使用说明
